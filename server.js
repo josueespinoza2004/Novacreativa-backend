@@ -6,6 +6,7 @@ import rateLimit from 'express-rate-limit';
 import authRoutes from './routes/authRoutes.js';
 import ideaRoutes from './routes/ideaRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
+import chatRoutes from './routes/chatRoutes.js';
 
 // Carga .env local si existe, sin sobreescribir variables del entorno de producción
 dotenv.config();
@@ -14,6 +15,10 @@ dotenv.config();
 if (!process.env.DATABASE_URL || !process.env.JWT_SECRET) {
   console.error('❌ ERROR CRÍTICO: Faltan variables de entorno DATABASE_URL o JWT_SECRET.');
   process.exit(1);
+}
+
+if (!process.env.GROQ_API_KEY) {
+  console.warn('⚠️ ADVERTENCIA: Falta GROQ_API_KEY en el entorno; el asistente de chat no responderá.');
 }
 
 const app = express();
@@ -59,6 +64,14 @@ const authLimiter = rateLimit({
   message: { message: 'Demasiados intentos de acceso. Intenta de nuevo en 15 minutos.' }
 });
 
+const chatLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutos
+  max: 25, // Máximo 25 mensajes de chat por IP cada 15 min
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Has alcanzado el límite de mensajes del asistente. Intenta más tarde.' }
+});
+
 const generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutos
   max: 100, // Máximo 100 peticiones generales por IP cada 15 min
@@ -71,6 +84,7 @@ const generalLimiter = rateLimit({
 app.use('/api/auth', authLimiter, authRoutes);
 app.use('/api/ideas', generalLimiter, ideaRoutes);
 app.use('/api/admin', generalLimiter, adminRoutes);
+app.use('/api', chatLimiter, chatRoutes);
 
 app.get('/', (req, res) => {
   res.send('API de NovaCreativa protegida y operativa');

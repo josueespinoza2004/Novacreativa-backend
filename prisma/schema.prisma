@@ -44,3 +44,12 @@ model Message {
   idea      Idea     @relation(fields: [ideaId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
 }
+
+model Lead {
+  id        String   @id @default(uuid())
+  nombre    String
+  contacto  String
+  servicio  String
+  detalles  String?
+  createdAt DateTime @default(now())
+}
